@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-trap 'echo "❌ ERROR: Something went wrong. Check backup.log for details." >&2' ERR
+trap 'echo " ERROR: Something went wrong. Check backup.log for details." >&2' ERR
 
 # --- Colors ---
 GREEN='\033[0;32m'
@@ -16,7 +16,7 @@ CONFIG_FILE="backup.config"
 if [ -f "$CONFIG_FILE" ]; then
     source "$CONFIG_FILE"
 else
-    echo "⚠️  Config file not found, using default values"
+    echo "  Config file not found, using default values"
     BACKUP_DESTINATION="$HOME/backups"
     DAILY_KEEP=7
     EXCLUDE_PATTERNS=""
@@ -27,7 +27,7 @@ mkdir -p "$DESTINATION"
 # --- Handle command options ---
 COMMAND="$1"
 
-# 🧩 HELP MENU
+#  HELP MENU
 if [[ "$COMMAND" == "--help" || "$COMMAND" == "-h" ]]; then
     echo "Usage:"
     echo "  ./backup.sh <folder_to_backup>             → Create a backup"
@@ -38,14 +38,14 @@ if [[ "$COMMAND" == "--help" || "$COMMAND" == "-h" ]]; then
     exit 0
 fi
 
-# 🗃️ LIST BACKUPS
+#  LIST BACKUPS
 if [ "$COMMAND" == "--list" ]; then
-    echo -e "${BLUE}📦 Available Backups:${NC}"
+    echo -e "${BLUE} Available Backups:${NC}"
     ls -lh "$DESTINATION"/backup-*.tar.gz 2>/dev/null || echo "No backups found."
     exit 0
 fi
 
-# 🧾 RESTORE FUNCTION
+#  RESTORE FUNCTION
 if [ "$COMMAND" == "--restore" ]; then
     BACKUP_FILE="$2"
     if [ "$3" != "--to" ]; then
@@ -55,27 +55,27 @@ if [ "$COMMAND" == "--restore" ]; then
     RESTORE_PATH="$4"
 
     if [ ! -f "$BACKUP_FILE" ]; then
-        echo "❌ Backup file not found: $BACKUP_FILE"
+        echo " Backup file not found: $BACKUP_FILE"
         exit 1
     fi
 
     mkdir -p "$RESTORE_PATH"
     tar -xzf "$BACKUP_FILE" -C "$RESTORE_PATH"
-    echo "✅ Backup restored to: $RESTORE_PATH"
+    echo " Backup restored to: $RESTORE_PATH"
     exit 0
 fi
 
-# 💾 SPACE CHECK FUNCTION
+#  SPACE CHECK FUNCTION
 if [ "$COMMAND" == "--space-check" ]; then
     FOLDER="$2"
     REQUIRED_SPACE=$(du -s "$FOLDER" | awk '{print $1}')
     AVAILABLE_SPACE=$(df "$DESTINATION" | awk 'NR==2 {print $4}')
 
-    echo "📊 Required: $REQUIRED_SPACE KB | Available: $AVAILABLE_SPACE KB"
+    echo  Required: $REQUIRED_SPACE KB | Available: $AVAILABLE_SPACE KB"
     if (( AVAILABLE_SPACE > REQUIRED_SPACE * 2 )); then
-        echo "✅ Enough space for backup."
+        echo " Enough space for backup."
     else
-        echo "⚠️  Low space! Please free up disk space."
+        echo "  Low space! Please free up disk space."
     fi
     exit 0
 fi
@@ -94,7 +94,7 @@ fi
 
 # --- Prevent multiple backups ---
 if [ -f "$LOCK_FILE" ]; then
-    echo "🚫 Backup already in progress (lock file found: $LOCK_FILE)"
+    echo " Backup already in progress (lock file found: $LOCK_FILE)"
     exit 1
 fi
 touch "$LOCK_FILE"
@@ -116,18 +116,18 @@ BACKUP_PATH="$DESTINATION/$BACKUP_NAME"
 REQUIRED_SPACE=$(du -s "$SOURCE_FOLDER" | awk '{print $1}')
 AVAILABLE_SPACE=$(df "$DESTINATION" | awk 'NR==2 {print $4}')
 if (( AVAILABLE_SPACE < REQUIRED_SPACE * 2 )); then
-    echo "❌ Not enough space to perform backup!"
+    echo " Not enough space to perform backup!"
     echo "Space check failed for $SOURCE_FOLDER" >> "$DESTINATION/email.txt"
     exit 1
 fi
 
 tar -czf "$BACKUP_PATH" "${EXCLUDE_ARGS[@]}" "$SOURCE_FOLDER"
-echo -e "${GREEN}✅ Backup created:${NC} $BACKUP_PATH"
+echo -e "${GREEN} Backup created:${NC} $BACKUP_PATH"
 
 # --- Create checksum ---
 CHECKSUM_FILE="$BACKUP_PATH.sha256"
 sha256sum "$BACKUP_PATH" > "$CHECKSUM_FILE"
-echo "🔒 Checksum created: $CHECKSUM_FILE"
+echo " Checksum created: $CHECKSUM_FILE"
 
 # --- Log and notify ---
 LOG_FILE="$DESTINATION/backup.log"
@@ -140,7 +140,7 @@ LOG_FILE="$DESTINATION/backup.log"
     echo "Status: SUCCESS"
 } >> "$LOG_FILE"
 
-echo "📝 Log updated: $LOG_FILE"
+echo " Log updated: $LOG_FILE"
 
 # --- Simulated email notification ---
 {
@@ -148,10 +148,10 @@ echo "📝 Log updated: $LOG_FILE"
     echo "Backup created successfully on $(date)"
     echo "File: $BACKUP_PATH"
 } > "$DESTINATION/email.txt"
-echo "📧 Email notification written to: $DESTINATION/email.txt"
+echo " Email notification written to: $DESTINATION/email.txt"
 
 # --- Rotation (delete old backups) ---
-echo "🧹 Checking for old backups..."
+echo " Checking for old backups..."
 cd "$DESTINATION" || exit 1
 ALL_BACKUPS=($(ls -1tr backup-*.tar.gz))
 KEEP_TOTAL=${DAILY_KEEP:-7}
@@ -162,11 +162,11 @@ if (( BACKUP_COUNT > KEEP_TOTAL )); then
     echo "Deleting $DELETE_COUNT old backups..."
     for (( i=0; i<DELETE_COUNT; i++ )); do
         rm -f "${ALL_BACKUPS[$i]}" "${ALL_BACKUPS[$i]}.sha256"
-        echo "🗑️  Removed: ${ALL_BACKUPS[$i]}"
+        echo "  Removed: ${ALL_BACKUPS[$i]}"
     done
 fi
 
-echo -e "${GREEN}✅ Backup process complete!${NC}"
+echo -e "${GREEN} Backup process complete!${NC}"
 
 # --- Placeholder for Incremental Backups ---
 # (future improvement)
